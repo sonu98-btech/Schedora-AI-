@@ -6,6 +6,7 @@ import { DownloadPdfButton, type PdfParams } from "@/components/timetable/downlo
 import { reportViews, type ReportView } from "@/lib/timetable-report";
 import { TimetableWebGrid } from "@/components/timetable-web-grid";
 import { SearchableSelect } from "@/components/searchable-select";
+import { ProgramTimetableSelector } from "@/components/timetable/program-selector";
 
 const validViews = new Set<string>(reportViews.map(v => v.view));
 
@@ -63,13 +64,18 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       return sections.filter(section => section.programId === query.selection).map(section => ({ id: section.id, name: `Semester ${section.semesterNumber} · Section ${section.name} · ${section.batch}` }));
     }))
     : [];
+  const sectionsByProgram = Object.fromEntries(programOptions.map(program => [program.id, optionMap(timetable.entries.flatMap(entry => {
+    const sections = entry.offering.section ? [entry.offering.section] : entry.offering.enrollments.map(enrollment => enrollment.student.section);
+    return sections.filter(section => section.programId === program.id).map(section => ({ id: section.id, name: `Semester ${section.semesterNumber} · Section ${section.name} · ${section.batch}` }));
+  }))]));
   const options = view === "faculty" ? facultyOptions : view === "room" ? roomOptions : view === "program" ? programOptions : [];
   const selectedOption = options.find(option => option.id === query.selection);
   const selectedId = selectedOption?.id;
   const selectedSection = sectionOptions.find(option => option.id === query.sectionId);
   const programIdForEntry = (entry: typeof timetable.entries[number]) => entry.offering.section?.program.id || entry.offering.enrollments[0]?.student.section.program.id;
   const sectionIdsForEntry = (entry: typeof timetable.entries[number]) => entry.offering.section ? [entry.offering.section.id] : entry.offering.enrollments.map(enrollment => enrollment.student.section.id);
-  const filteredEntries = selectedId ? timetable.entries.filter(entry => {
+  const programNeedsSection = view === "program" && Boolean(selectedId && (sectionsByProgram[selectedId]?.length || 0) > 0);
+  const filteredEntries = selectedId && (!programNeedsSection || Boolean(selectedSection)) ? timetable.entries.filter(entry => {
     if (view === "faculty" && selectedId) return entry.offering.allocations.some(allocation => allocation.facultyId === selectedId);
     if (view === "room" && selectedId) return entry.roomId === selectedId;
     if (view === "program" && selectedId && programIdForEntry(entry) !== selectedId) return false;
@@ -78,7 +84,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }) : [];
 
   const pdfView = view === "room" ? "classroom" : view === "faculty" ? "faculty" : view === "program" ? "program" : null;
-  const pdfParams: PdfParams | null = pdfView && selectedId ? { timetableId: id, view: pdfView, roomId: pdfView === "classroom" ? selectedId : undefined, facultyId: pdfView === "faculty" ? selectedId : undefined, programId: pdfView === "program" ? selectedId : undefined, sectionId: pdfView === "program" ? selectedSection?.id : undefined } : null;
+  const pdfParams: PdfParams | null = pdfView && selectedId && (!programNeedsSection || selectedSection) ? { timetableId: id, view: pdfView, roomId: pdfView === "classroom" ? selectedId : undefined, facultyId: pdfView === "faculty" ? selectedId : undefined, programId: pdfView === "program" ? selectedId : undefined, sectionId: pdfView === "program" ? selectedSection?.id : undefined } : null;
   const title = selectedOption ? `${viewDetails[view].label}: ${selectedOption.name}${selectedSection ? ` · ${selectedSection.name}` : ""}` : viewDetails[view].label;
 
   return <>
@@ -92,9 +98,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <div className="timetable-view-toolbar">
         <form method="get" className={`timetable-selector ${view === "program" ? "program-selector" : ""}`}>
           <input type="hidden" name="view" value={view} />
-          <SearchableSelect name="selection" label={`Select ${view === "faculty" ? "faculty" : view === "room" ? "room" : view === "program" ? "program" : "view"}`} placeholder={`Search ${view === "faculty" ? "faculty" : view === "room" ? "room" : "program"}...`} options={options} selectedId={selectedId} disabled={!options.length} />
-          {view === "program" && <SearchableSelect name="sectionId" label="Select section (optional)" placeholder="Search section..." options={sectionOptions} selectedId={selectedSection?.id} disabled={!sectionOptions.length} />}
-          <button className="button" type="submit">Show timetable</button>
+          {view === "program" ? <ProgramTimetableSelector programs={programOptions} sectionsByProgram={sectionsByProgram} selectedProgramId={selectedId} selectedSectionId={selectedSection?.id} /> : <>
+            <SearchableSelect name="selection" label={`Select ${view === "faculty" ? "faculty" : view === "room" ? "room" : "view"}`} placeholder={`Search ${view === "faculty" ? "faculty" : view === "room" ? "room" : "view"}...`} options={options} selectedId={selectedId} disabled={!options.length} />
+            <button className="button" type="submit">Show timetable</button>
+          </>}
         </form>
         {pdfParams && <DownloadPdfButton params={pdfParams} />}
       </div>
