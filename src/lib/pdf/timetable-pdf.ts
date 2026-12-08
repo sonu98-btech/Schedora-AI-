@@ -139,7 +139,9 @@ export async function generateTimetablePdf(data: TimetablePdfData): Promise<Uint
   });
   // Keep the legend readable: the old single-line layout squeezed seven
   // labels into the page width and made the meanings hard to distinguish.
-  const subjectTableEnd = doc.lastAutoTable?.finalY || legendTop;
+  // jspdf-autotable adds this property at runtime, but its declaration is
+  // not exposed on jsPDF by every installed type version.
+  const subjectTableEnd = (doc as jsPDF & { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY || legendTop;
   const keyY = subjectTableEnd + 3;
   setText(doc, colors.navy);
   doc.setFont("helvetica", "bold");
