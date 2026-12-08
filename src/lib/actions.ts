@@ -270,6 +270,7 @@ export async function decideEnrollment(form: FormData) {
   if (!enrollment) throw new Error("Enrollment not found or access denied.");
   await prisma.enrollment.update({ where: { id: enrollment.id }, data: { status: decision } });
   revalidatePath("/hod/enrollments");
+  revalidatePath("/admin/approvals");
 }
 
 export async function deleteGenerationJob(form: FormData) {
