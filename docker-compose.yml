@@ -1,0 +1,24 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - APPLICATION_URL=http://localhost:3000
+      - AUTH_TRUST_HOST=true
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      - AI_ENGINE_SECRET=${AI_ENGINE_SECRET:-change-me-ai-engine-secret-0123456789abcdef}
+      - APPLICATION_URL=http://web:3000
+    depends_on:
+      - web
+    restart: unless-stopped

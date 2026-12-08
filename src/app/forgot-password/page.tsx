@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { requestPasswordReset } from "@/lib/password-reset";
+export default function Page() { return <main className="auth-page"><div className="auth-card"><Link href="/" className="brand"><span className="mark">S</span> Schedora AI</Link><h1>Reset your password</h1><p className="muted">If your email is registered, we will send you a reset link.</p><form action={requestPasswordReset} className="stack"><label>Institutional email<input name="email" type="email" required /></label><button className="button">Send reset link</button></form><Link href="/login" className="text-link">Back to sign in</Link></div></main>; }

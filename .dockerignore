@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.aws
+.codex
+.agents
+.env
+.env.*
+!.env.example
+ai-engine/__pycache__
+ai-engine/.pytest_cache
+**/__pycache__
+**/.pytest_cache
+*.pyc

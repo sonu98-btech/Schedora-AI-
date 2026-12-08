@@ -1,0 +1,1 @@
+ALTER TABLE `Institution` ADD COLUMN `address` TEXT NULL, ADD COLUMN `logoUrl` VARCHAR(191) NULL;

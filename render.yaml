@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: timeai-web
+    runtime: node
+    plan: starter
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_URL
+        value: https://timeai-web.onrender.com
+      - key: AUTH_TRUST_HOST
+        value: "true"
+      - key: AI_ENGINE_SECRET
+        generateValue: true
+      - key: APPLICATION_URL
+        value: https://timeai-web.onrender.com
+      - key: INITIAL_ADMIN_EMAIL
+        value: director@ggi.com
+      - key: INITIAL_ADMIN_PASSWORD
+        value: director@123
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DEMO_PASSWORD
+        value: DemoPass123456!
+      - key: PDF_INSTITUTION_NAME
+        value: Gulzar Group of Institutes
+      - key: PDF_INSTITUTION_ADDRESS
+        value: Khanna, Ludhiana, Punjab, India
+
+  - type: worker
+    name: timeai-worker
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: cd ai-engine && python -m app.worker
+    envVars:
+      - key: AI_ENGINE_SECRET
+        generateValue: true
+      - key: APPLICATION_URL
+        value: https://timeai-web.onrender.com

@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { resetPassword } from "@/lib/password-reset";
+export default async function Page({ searchParams }: { searchParams: Promise<{ token?: string }> }) { const { token } = await searchParams; return <main className="auth-page"><div className="auth-card"><Link href="/" className="brand"><span className="mark">S</span> Schedora AI</Link><h1>Choose a new password</h1><form action={resetPassword} className="stack"><input name="token" type="hidden" value={token || ""} /><label>New password<input name="password" type="password" minLength={12} required /></label><button className="button" disabled={!token}>Reset password</button></form><Link href="/login" className="text-link">Back to sign in</Link></div></main>; }
