@@ -1,0 +1,1 @@
+ALTER TABLE `Institution` MODIFY `logoUrl` MEDIUMTEXT NULL;

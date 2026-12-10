@@ -12,6 +12,40 @@ const id = z.string().min(1);
 const positive = z.coerce.number().int().positive();
 function value(form: FormData, key: string) { return form.get(key); }
 
+export async function updateInstitutionBranding(form: FormData) {
+  const user = await requireUser(["ADMIN"]);
+  const result = z.object({
+    name: z.string().trim().min(1, "Institute name is required.").max(200),
+    address: z.string().trim().max(500).optional().default(""),
+    logoUrl: z.string().trim().max(5000000).refine(value => !value || /^https?:\/\/|^data:image\//.test(value), "Logo must be an HTTPS URL or an image data URL.").optional().default(""),
+  }).safeParse({ name: value(form, "name"), address: value(form, "address") || "", logoUrl: value(form, "logoUrl") || "" });
+  if (!result.success) throw new Error(result.error.issues[0]?.message || "Enter valid institute details.");
+  await prisma.institution.update({ where: { id: user.institutionId }, data: { name: result.data.name, address: result.data.address || null, logoUrl: result.data.logoUrl || null } });
+  revalidatePath("/admin/generate");
+  revalidatePath("/admin/timetables", "layout");
+}
+
+export async function updateGenerationSettings(form: FormData) {
+  const user = await requireUser(["ADMIN"]);
+  const sessionId = id.parse(value(form, "sessionId"));
+  const session = await prisma.academicSession.findFirst({ where: { id: sessionId, institutionId: user.institutionId } });
+  if (!session) throw new Error("Academic session not found.");
+
+  const updates = Array.from(form.entries())
+    .filter(([key]) => key.startsWith("weeklySessions:"))
+    .map(([key, raw]) => ({ id: key.slice("weeklySessions:".length), weeklySessions: Number(raw) }));
+  if (!updates.length) throw new Error("Add at least one course offering before saving generation settings.");
+  if (updates.some(item => !Number.isInteger(item.weeklySessions) || item.weeklySessions < 1 || item.weeklySessions > 7)) {
+    throw new Error("Lectures per week must be a whole number from 1 to 7.");
+  }
+
+  const offerings = await prisma.courseOffering.findMany({ where: { id: { in: updates.map(item => item.id) }, sessionId, session: { institutionId: user.institutionId } }, select: { id: true } });
+  if (offerings.length !== updates.length) throw new Error("One or more course offerings are invalid for this session.");
+  await prisma.$transaction(updates.map(item => prisma.courseOffering.update({ where: { id: item.id }, data: { weeklySessions: item.weeklySessions } })));
+  revalidatePath("/admin/generate");
+  revalidatePath("/admin/generate/advanced");
+}
+
 export async function addDepartment(form: FormData) {
   const user = await requireUser(["ADMIN"]);
   const input = z.object({ name: text, code }).parse({ name: value(form, "name"), code: value(form, "code") });

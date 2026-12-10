@@ -240,18 +240,6 @@ async function main() {
     }
   }
   count("timeSlots", periods.length * 5);
-  const breakPeriod = (key: string) => key.endsWith("-B-2023-B") || key.endsWith("-BBA-5-A-2024") ? 6 : 5;
-  for (const [key, sectionId] of Object.entries(sectionIds)) {
-    const target = breakPeriod(key);
-    for (let day = 1; day <= 5; day += 1) {
-      const [start, end] = periods[target - 1];
-      const existing = await prisma.timeSlot.findFirst({ where: { sessionId, sectionId, day, period: target } });
-      if (existing) await prisma.timeSlot.update({ where: { id: existing.id }, data: { start, end, isBreak: true } });
-      else await prisma.timeSlot.create({ data: { sessionId, sectionId, day, period: target, start, end, isBreak: true } });
-      await prisma.timeSlot.updateMany({ where: { sessionId, sectionId, day, period: { not: target } }, data: { isBreak: false } });
-    }
-  }
-  count("breakSlots", Object.keys(sectionIds).length * 5);
 
   const facultyIds: Record<string, string> = {};
   for (const [code, name] of sourceFaculty) {

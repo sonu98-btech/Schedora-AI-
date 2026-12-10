@@ -213,7 +213,7 @@ export async function getTimetablePdfData(request: PdfRequest, user: PdfUser): P
   if (timetable.status !== "PUBLISHED") name += "_DRAFT";
 
   return {
-    institutionName: process.env.PDF_INSTITUTION_NAME || "Gulzar Group of Institutes",
+    institutionName: institution.name || process.env.PDF_INSTITUTION_NAME || "Gulzar Group of Institutes",
     institutionAddress: institution.address || process.env.PDF_INSTITUTION_ADDRESS || "Khanna, Ludhiana, Punjab, India",
     logoUrl: institution.logoUrl || process.env.PDF_LOGO_URL || null,
     sessionName: session.name,

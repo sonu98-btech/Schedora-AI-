@@ -15,5 +15,8 @@ export function databaseUrl() {
     return url.toString();
   }
   if (DATABASE_URL) return DATABASE_URL;
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return "mysql://build:build@localhost:3306/build";
+  }
   throw new Error("Set DB_HOST, DB_NAME, DB_USER and DB_PASSWORD in .env (or set DATABASE_URL).");
 }
