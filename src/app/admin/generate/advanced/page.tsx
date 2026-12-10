@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { updateGenerationSettings } from "@/lib/actions";
 import { AdminHeader, AdminDialogForm } from "@/components/admin-management";
+import { GenerationSettingsFields } from "@/components/generation-settings-fields";
 
 export default async function AdvancedGenerationSettings({ searchParams }: { searchParams: Promise<{ sessionId?: string }> }) {
   const admin = await requireUser(["ADMIN"]);
@@ -18,7 +19,7 @@ export default async function AdvancedGenerationSettings({ searchParams }: { sea
     orderBy: [{ subject: { code: "asc" } }, { sectionId: "asc" }, { id: "asc" }],
   }) : [];
 
-  return <>
+  return <div className="generation-settings-page">
     <AdminHeader eyebrow="AI SCHEDULING" title="Advanced generation settings" description="Set how many lectures each course offering should have in the selected academic week.">
       <Link className="button secondary" href="/admin/generate">Back to generator</Link>
     </AdminHeader>
@@ -36,16 +37,10 @@ export default async function AdvancedGenerationSettings({ searchParams }: { sea
       <div className="generation-settings-toolbar"><div className="generation-section-heading"><span className="eyebrow">STEP 2</span><h2>Weekly lecture requirements</h2><p className="muted">{activeSession.name} · Set how often each offering meets during the week.</p></div><div className="generation-settings-summary"><strong>{offerings.length}</strong><span>course offerings</span></div></div>
       {offerings.length ? <AdminDialogForm action={updateGenerationSettings}>
         <input type="hidden" name="sessionId" value={activeSession.id} />
-        <div className="generation-settings-table" role="table" aria-label="Weekly lecture requirements">
-          <div className="generation-settings-table-head" role="row"><span>Course offering</span><span>Section / audience</span><span>Lectures / week</span></div>
-          {offerings.map(offering => <label className="generation-setting-row" key={offering.id}>
-            <span className="generation-setting-subject"><strong>{offering.subject.code}</strong><span>{offering.subject.name}</span></span>
-            <span className="generation-setting-audience">{offering.section ? `${offering.section.program.code} · Sem ${offering.section.semesterNumber} · Section ${offering.section.name}` : "Institution-wide / elective"}</span>
-            <input name={`weeklySessions:${offering.id}`} type="number" min="1" max="7" defaultValue={offering.weeklySessions} required aria-label={`Lectures per week for ${offering.subject.code}`} />
-          </label>)}
-        </div>
+        <div className="generation-settings-top-actions"><button className="button">Save lecture requirements</button></div>
+        <GenerationSettingsFields offerings={offerings} />
         <div className="generation-settings-footer"><p className="muted">Changes apply to the next timetable generation for this session.</p><button className="button">Save lecture requirements</button></div>
       </AdminDialogForm> : <p className="muted">No course offerings exist for this session.</p>}
     </section>}
-  </>;
+  </div>;
 }
